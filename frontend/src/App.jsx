@@ -683,7 +683,10 @@ setProjectReleaseQuality(
 
       const testCaseGroups = await Promise.all(
         requirementData.map((requirement) =>
-          getRequirementTestCases(requirement.id),
+          getRequirementTestCases(
+  currentProject.id,
+  requirement.id
+),
         ),
       );
 
@@ -715,7 +718,10 @@ setProjectReleaseQuality(
       setWorkspaceRequirements(requirementData);
 
       setWorkspaceTestCases(loadedTestCases);
-      await loadScenarioWorkspace(requirementData);
+      await loadScenarioWorkspace(
+  currentProject.id,
+  requirementData
+);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -728,6 +734,7 @@ setProjectReleaseQuality(
   }, []);
 
   async function loadScenarioWorkspace(
+  projectId,
   requirementData
 ) {
   try {
@@ -751,8 +758,9 @@ setProjectReleaseQuality(
         requirementData.map(
           (requirement) =>
             getRequirementTestScenarios(
-              requirement.id
-            )
+  projectId,
+  requirement.id
+)
         )
       );
 
@@ -779,9 +787,10 @@ setProjectReleaseQuality(
           async (scenario) => {
 
             const cases =
-              await getScenarioTestCases(
-                scenario.id
-              );
+  await getScenarioTestCases(
+    projectId,
+    scenario.id
+  );
 
             return [
               scenario.id,
@@ -828,12 +837,16 @@ setProjectReleaseQuality(
       setWorkspaceRequirements(requirementData);
 
       await loadScenarioWorkspace(
+  project.id,
   requirementData
 );
 
       const testCaseGroups = await Promise.all(
         requirementData.map((requirement) =>
-          getRequirementTestCases(requirement.id),
+          getRequirementTestCases(
+  project.id,
+  requirement.id
+),
         ),
       );
 
@@ -1018,7 +1031,10 @@ setRunningCycleAutomationItemId(
 
       const testCaseGroups = await Promise.all(
         requirementData.map((requirement) =>
-          getRequirementTestCases(requirement.id),
+          getRequirementTestCases(
+  project.id,
+  requirement.id
+),
         ),
       );
 
@@ -1188,8 +1204,9 @@ setRunningCycleAutomationItemId(
     );
 
     await generateRequirementScenarios(
-      requirement.id
-    );
+  selectedProject.id,
+  requirement.id
+);
 
     await loadProjectWorkspace(
       selectedProject
@@ -1230,8 +1247,9 @@ setRunningCycleAutomationItemId(
     setError("");
 
     await generateScenarioTestCases(
-      scenario.id
-    );
+  selectedProject.id,
+  scenario.id
+);
 
     const requirementData =
       await getProjectRequirements(
@@ -1243,16 +1261,18 @@ setRunningCycleAutomationItemId(
     );
 
     await loadScenarioWorkspace(
-      requirementData
-    );
+  selectedProject.id,
+  requirementData
+);
 
     const testCaseGroups =
       await Promise.all(
         requirementData.map(
           (requirement) =>
             getRequirementTestCases(
-              requirement.id
-            )
+  selectedProject.id,
+  requirement.id
+)
         )
       );
 
@@ -1353,9 +1373,10 @@ setRunningCycleAutomationItemId(
 
     const updatedTestCase =
       await updateTestCaseStatus(
-        testCase.id,
-        reviewStatus
-      );
+  selectedProject.id,
+  testCase.id,
+  reviewStatus
+);
 
 
     /*
@@ -1435,9 +1456,10 @@ setRunningCycleAutomationItemId(
 
     const updatedTestCase =
       await updateTestCaseExecutionType(
-        testCase.id,
-        executionType
-      );
+  selectedProject.id,
+  testCase.id,
+  executionType
+);
 
 
     /*
@@ -1537,8 +1559,9 @@ setRunningCycleAutomationItemId(
 
     const schema =
       await getAutomationInputSchema(
-    testCase.id
-  );
+  selectedProject.id,
+  testCase.id
+);
   
 
     const initialValues = {};
@@ -1637,9 +1660,10 @@ setRunningCycleAutomationItemId(
 
     const automation =
       await generateRealAutomation(
-        testCase.id,
-        submittedValues
-      );
+  selectedProject.id,
+  testCase.id,
+  submittedValues
+);
 
 
     /*
@@ -1789,8 +1813,9 @@ setRunningCycleAutomationItemId(
 
     const automation =
   await getReadyTestCaseAutomation(
-    testCase.id
-  );
+  selectedProject.id,
+  testCase.id
+);
 
 
     if (
@@ -1812,8 +1837,9 @@ setRunningCycleAutomationItemId(
 
     const schema =
       await getExecutionInputSchema(
-    testCase.id
-  );
+  selectedProject.id,
+  testCase.id
+);
 
 
     const initialValues = {};
@@ -1944,16 +1970,18 @@ setRunningCycleAutomationItemId(
 
 
     const execution =
-      await createExecution(
-        executionAutomation.id
-      );
+  await createExecution(
+    selectedProject.id,
+    executionAutomation.id
+  );
 
 
     const result =
-      await runExecution(
-        execution.id,
-        submittedValues
-      );
+  await runExecution(
+    selectedProject.id,
+    execution.id,
+    submittedValues
+  );
 
 
     /*
@@ -2997,9 +3025,10 @@ setFailureDraftResult(
 
 
     const result =
-      await analyzeExecutionFailure(
-        execution.id
-      );
+  await analyzeExecutionFailure(
+    selectedProject.id,
+    execution.id
+  );
 
 
     setFailureAnalysis(
@@ -3121,9 +3150,10 @@ setFailureDraftResult(
 
 
     const result =
-      await createFailureSuggestionDraft(
-        execution.id,
-        {
+  await createFailureSuggestionDraft(
+    selectedProject.id,
+    execution.id,
+    {
           source_execution_id:
             execution.id,
 
@@ -3233,8 +3263,9 @@ setFailureDraftResult(
 
     const history =
       await getAutomationHistory(
-        testCaseDbId
-      );
+  selectedProject.id,
+  testCaseDbId
+);
 
 
     const safeHistory =
@@ -3323,8 +3354,9 @@ setFailureDraftResult(
 
     const history =
       await getAutomationHistory(
-        testCaseId
-      );
+  selectedProject.id,
+  testCaseId
+);
 
 
     setAutomationHistory(
@@ -3364,8 +3396,9 @@ setFailureDraftResult(
 
     const automation =
       await getTestCaseAutomation(
-        testCase.id
-      );
+  selectedProject.id,
+  testCase.id
+);
 
 
     if (!automation) {
@@ -3450,10 +3483,11 @@ setFailureDraftResult(
 
     const newAutomation =
       await createHumanEditedAutomation(
-        sourceAutomationId,
-        code,
-        changeSummary
-      );
+  selectedProject.id,
+  sourceAutomationId,
+  code,
+  changeSummary
+);
 
 
     /*
@@ -3533,9 +3567,10 @@ setFailureDraftResult(
 
     const newAutomation =
       await createAIUpdatedAutomation(
-        sourceAutomationId,
-        instruction
-      );
+  selectedProject.id,
+  sourceAutomationId,
+  instruction
+);
 
 
     /*
@@ -3610,9 +3645,10 @@ setFailureDraftResult(
 
     const updatedAutomation =
       await reviewAutomation(
-        automationId,
-        status
-      );
+  selectedProject.id,
+  automationId,
+  status
+);
 
 
     setSelectedAutomation(
@@ -3695,8 +3731,9 @@ setFailureDraftResult(
           async (testCase) => {
             const automation =
               await getTestCaseAutomation(
-                testCase.id
-              );
+  selectedProject.id,
+  testCase.id
+);
 
             return [
               testCase.id,

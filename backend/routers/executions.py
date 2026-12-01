@@ -256,25 +256,32 @@ def get_safe_evidence_file(
     return file_path
 
 @router.post(
-    "",
+    "/project/{project_id}",
     response_model=ExecutionResponse,
     status_code=201
 )
 def create_execution_endpoint(
+    project_id: int,
     request: ExecutionCreate,
     db: Session = Depends(get_db)
 ):
 
-    automation = get_automation_script(
-        db,
-        request.automation_script_id
-    )
+    try:
 
-    if automation is None:
+        automation = require_automation_in_project(
+            db,
+            project_id=project_id,
+            automation_id=(
+                request.automation_script_id
+            )
+        )
+
+    except ProjectIsolationError as exc:
+
         raise HTTPException(
             status_code=404,
             detail="Automation script not found"
-        )
+        ) from exc
 
     if automation.status != "ready":
         raise HTTPException(
@@ -358,29 +365,33 @@ def list_automation_executions(
     )
 
 @router.post(
-    "/{execution_id}/run",
+    "/project/{project_id}/{execution_id}/run",
     response_model=ExecutionResponse
 )
 
 
 def run_execution_endpoint(
+    project_id: int,
     execution_id: int,
     request: ExecutionRuntimeRequest,
     db: Session = Depends(get_db)
 ):
 
-    execution = get_execution(
-        db,
-        execution_id
-    )
+    try:
+
+        execution = require_execution_in_project(
+            db,
+            project_id=project_id,
+            execution_id=execution_id
+        )
 
 
-    if execution is None:
+    except ProjectIsolationError as exc:
 
         raise HTTPException(
             status_code=404,
             detail="Execution not found"
-        )
+        ) from exc
 
 
     (
@@ -656,13 +667,34 @@ def list_project_executions(
     ]
 
 @router.post(
-    "/{execution_id}/failure-analysis",
+    (
+        "/project/{project_id}/{execution_id}/"
+        "failure-analysis"
+    ),
     response_model=FailureAnalysisResponse
 )
 def analyze_execution_failure_endpoint(
+    project_id: int,
     execution_id: int,
     db: Session = Depends(get_db)
 ):
+
+    try:
+
+        require_execution_in_project(
+            db,
+            project_id=project_id,
+            execution_id=execution_id
+        )
+
+
+    except ProjectIsolationError as exc:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Execution not found"
+        ) from exc
+
 
     try:
 
@@ -728,18 +760,39 @@ def analyze_execution_failure_endpoint(
         ) from exc
 
 @router.post(
-    "/{execution_id}/failure-analysis/draft",
+    (
+        "/project/{project_id}/{execution_id}/"
+        "failure-analysis/draft"
+    ),
     response_model=(
         CreateFailureSuggestionDraftResponse
     )
 )
 def create_failure_suggestion_draft_endpoint(
+    project_id: int,
     execution_id: int,
     request: (
         CreateFailureSuggestionDraftRequest
     ),
     db: Session = Depends(get_db)
 ):
+
+    try:
+
+        require_execution_in_project(
+            db,
+            project_id=project_id,
+            execution_id=execution_id
+        )
+
+
+    except ProjectIsolationError as exc:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Execution not found"
+        ) from exc
+
 
     try:
 

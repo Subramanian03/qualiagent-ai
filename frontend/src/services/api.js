@@ -82,9 +82,12 @@ export async function getProjectRequirements(projectId) {
 }
 
 
-export async function getRequirementTestCases(requirementId) {
+export async function getRequirementTestCases(
+  projectId,
+  requirementId
+) {
   const response = await fetch(
-    `${API_BASE_URL}/api/test-cases/requirement/${requirementId}`
+    `${API_BASE_URL}/api/test-cases/project/${projectId}/requirement/${requirementId}`
   );
 
   if (!response.ok) {
@@ -183,10 +186,11 @@ export async function analyseRequirement(
 }
 
 export async function generateRequirementTestCases(
+  projectId,
   requirementId
 ) {
   const response = await fetch(
-    `${API_BASE_URL}/api/test-cases/requirement/${requirementId}/generate`,
+    `${API_BASE_URL}/api/test-cases/project/${projectId}/requirement/${requirementId}/generate`,
     {
       method: "POST"
     }
@@ -214,11 +218,12 @@ export async function generateRequirementTestCases(
 }
 
 export async function updateTestCaseStatus(
+  projectId,
   testCaseId,
   reviewStatus
 ) {
   const response = await fetch(
-    `${API_BASE_URL}/api/test-cases/${testCaseId}/status`,
+    `${API_BASE_URL}/api/test-cases/project/${projectId}/${testCaseId}/status`,
     {
       method: "PATCH",
       headers: {
@@ -246,11 +251,12 @@ export async function updateTestCaseStatus(
 }
 
 export async function updateTestCaseExecutionType(
+  projectId,
   testCaseId,
   executionType
 ) {
   const response = await fetch(
-    `${API_BASE_URL}/api/test-cases/${testCaseId}/execution-type`,
+    `${API_BASE_URL}/api/test-cases/project/${projectId}/${testCaseId}/execution-type`,
     {
       method: "PATCH",
 
@@ -290,10 +296,11 @@ export async function updateTestCaseExecutionType(
 }
 
 export async function getTestCaseAutomation(
+  projectId,
   testCaseId
 ) {
   const response = await fetch(
-    `${API_BASE_URL}/api/automation/test-case/${testCaseId}`
+    `${API_BASE_URL}/api/automation/project/${projectId}/test-case/${testCaseId}`
   );
 
   if (response.status === 404) {
@@ -310,10 +317,11 @@ export async function getTestCaseAutomation(
 }
 
 export async function getAutomationHistory(
+  projectId,
   testCaseId
-) {
+){
   const response = await fetch(
-    `${API_BASE_URL}/api/automation/test-case/${testCaseId}/history`
+    `${API_BASE_URL}/api/automation/project/${projectId}/test-case/${testCaseId}/history`
   );
 
   let data;
@@ -337,10 +345,11 @@ export async function getAutomationHistory(
 }
 
 export async function getReadyTestCaseAutomation(
+  projectId,
   testCaseId
 ) {
   const response = await fetch(
-    `${API_BASE_URL}/api/automation/test-case/${testCaseId}/ready`
+    `${API_BASE_URL}/api/automation/project/${projectId}/test-case/${testCaseId}/ready`
   );
 
   let data;
@@ -366,10 +375,11 @@ export async function getReadyTestCaseAutomation(
 }
 
 export async function createExecution(
+  projectId,
   automationScriptId
 ) {
   const response = await fetch(
-    `${API_BASE_URL}/api/executions`,
+    `${API_BASE_URL}/api/executions/project/${projectId}`,
     {
       method: "POST",
       headers: {
@@ -393,11 +403,12 @@ export async function createExecution(
 
 
 export async function runExecution(
+  projectId,
   executionId,
   values
 ) {
   const response = await fetch(
-    `${API_BASE_URL}/api/executions/${executionId}/run`,
+    `${API_BASE_URL}/api/executions/project/${projectId}/${executionId}/run`,
     {
       method: "POST",
 
@@ -662,10 +673,11 @@ export async function getRequirementCoverage(
 }
 
 export async function getRequirementTestScenarios(
+  projectId,
   requirementId
 ) {
   const response = await fetch(
-    `${API_BASE_URL}/api/test-scenarios/requirement/${requirementId}`
+    `${API_BASE_URL}/api/test-scenarios/project/${projectId}/requirement/${requirementId}`
   );
 
   if (response.status === 404) {
@@ -684,10 +696,11 @@ export async function getRequirementTestScenarios(
 }
 
 export async function getScenarioTestCases(
+  projectId,
   scenarioId
 ) {
   const response = await fetch(
-    `${API_BASE_URL}/api/test-cases/scenario/${scenarioId}`
+    `${API_BASE_URL}/api/test-cases/project/${projectId}/scenario/${scenarioId}`
   );
 
   let data;
@@ -716,11 +729,12 @@ export async function getScenarioTestCases(
 }
 
 export async function createTestScenario(
+  projectId,
   requirementId,
   scenario
 ) {
   const response = await fetch(
-    `${API_BASE_URL}/api/test-scenarios/requirement/${requirementId}`,
+    `${API_BASE_URL}/api/test-scenarios/project/${projectId}/requirement/${requirementId}`,
     {
       method: "POST",
 
@@ -763,10 +777,11 @@ export async function createTestScenario(
 }
 
 export async function generateRequirementScenarios(
+  projectId,
   requirementId
 ) {
   const response = await fetch(
-    `${API_BASE_URL}/api/test-scenarios/requirement/${requirementId}/generate`,
+    `${API_BASE_URL}/api/test-scenarios/project/${projectId}/requirement/${requirementId}/generate`,
     {
       method: "POST",
       headers: {
@@ -790,10 +805,11 @@ export async function generateRequirementScenarios(
 }
 
 export async function generateScenarioTestCases(
+  projectId,
   scenarioId
 ) {
   const response = await fetch(
-    `${API_BASE_URL}/api/test-cases/scenario/${scenarioId}/generate`,
+    `${API_BASE_URL}/api/test-cases/project/${projectId}/scenario/${scenarioId}/generate`,
     {
       method: "POST",
       headers: {
@@ -817,10 +833,11 @@ export async function generateScenarioTestCases(
 }
 
 export async function getAutomationInputSchema(
+  projectId,
   testCaseId
-) {
+){
   const response = await fetch(
-    `${API_BASE_URL}/api/automation/test-case/${testCaseId}/inputs`,
+    `${API_BASE_URL}/api/automation/project/${projectId}/test-case/${testCaseId}/inputs`,
     {
       method: "POST",
       headers: {
@@ -849,10 +866,11 @@ export async function getAutomationInputSchema(
 }
 
 export async function getExecutionInputSchema(
+  projectId,
   testCaseId
-) {
+){
   const response = await fetch(
-    `${API_BASE_URL}/api/automation/test-case/${testCaseId}/execution-inputs`
+    `${API_BASE_URL}/api/automation/project/${projectId}/test-case/${testCaseId}/execution-inputs`
   );
 
 
@@ -879,11 +897,12 @@ export async function getExecutionInputSchema(
 }
 
 export async function generateRealAutomation(
+  projectId,
   testCaseId,
   values
 ) {
   const response = await fetch(
-    `${API_BASE_URL}/api/automation/test-case/${testCaseId}/generate-real`,
+    `${API_BASE_URL}/api/automation/project/${projectId}/test-case/${testCaseId}/generate-real`,
     {
       method: "POST",
 
@@ -917,11 +936,12 @@ export async function generateRealAutomation(
 }
 
 export async function reviewAutomation(
+  projectId,
   automationId,
   status
 ) {
   const response = await fetch(
-    `${API_BASE_URL}/api/automation/${automationId}/review`,
+    `${API_BASE_URL}/api/automation/project/${projectId}/${automationId}/review`,
     {
       method: "PATCH",
 
@@ -955,12 +975,13 @@ export async function reviewAutomation(
 }
 
 export async function createHumanEditedAutomation(
+  projectId,
   automationId,
   code,
   changeSummary
 ) {
   const response = await fetch(
-    `${API_BASE_URL}/api/automation/${automationId}/edit`,
+    `${API_BASE_URL}/api/automation/project/${projectId}/${automationId}/edit`,
     {
       method: "POST",
 
@@ -1001,11 +1022,12 @@ export async function createHumanEditedAutomation(
 }
 
 export async function createAIUpdatedAutomation(
+  projectId,
   automationId,
   instruction
 ) {
   const response = await fetch(
-    `${API_BASE_URL}/api/automation/${automationId}/ai-update`,
+    `${API_BASE_URL}/api/automation/project/${projectId}/${automationId}/ai-update`,
     {
       method: "POST",
 
@@ -1681,10 +1703,11 @@ export async function downloadProjectReleaseQualityExcel(
 }
 
 export async function analyzeExecutionFailure(
+  projectId,
   executionId
 ) {
   const response = await fetch(
-    `${API_BASE_URL}/api/executions/${executionId}/failure-analysis`,
+    `${API_BASE_URL}/api/executions/project/${projectId}/${executionId}/failure-analysis`,
     {
       method: "POST"
     }
@@ -1717,11 +1740,12 @@ export async function analyzeExecutionFailure(
 }
 
 export async function createFailureSuggestionDraft(
+  projectId,
   executionId,
   request
 ) {
   const response = await fetch(
-    `${API_BASE_URL}/api/executions/${executionId}/failure-analysis/draft`,
+    `${API_BASE_URL}/api/executions/project/${projectId}/${executionId}/failure-analysis/draft`,
     {
       method: "POST",
 

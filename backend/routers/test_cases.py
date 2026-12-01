@@ -43,6 +43,12 @@ from backend.services.test_case_generation_service import (
 from backend.db.test_case_model import (
     TestCaseDB,
 )
+from backend.services.project_isolation_service import (
+    ProjectIsolationError,
+    require_requirement_in_project,
+    require_test_scenario_in_project,
+    require_test_case_in_project,
+)
 
 
 
@@ -67,27 +73,36 @@ def generate_test_cases_endpoint(
 
 
 @router.post(
-    "/requirement/{requirement_db_id}/generate",
+    (
+        "/project/{project_id}/requirement/"
+        "{requirement_db_id}/generate"
+    ),
     response_model=list[
         PersistedTestCaseResponse
     ],
     status_code=201,
 )
 def generate_and_save_test_cases(
+    project_id: int,
     requirement_db_id: int,
     db: Session = Depends(get_db),
 ):
 
-    requirement = get_requirement(
-        db,
-        requirement_db_id,
-    )
+    try:
 
-    if requirement is None:
+        requirement = require_requirement_in_project(
+            db,
+            project_id=project_id,
+            requirement_db_id=requirement_db_id
+        )
+
+    except ProjectIsolationError as exc:
+
         raise HTTPException(
             status_code=404,
             detail="Requirement not found",
-        )
+        ) from exc
+
 
     existing_test_cases = (
         get_requirement_test_cases(
@@ -120,26 +135,35 @@ def generate_and_save_test_cases(
 
 
 @router.get(
-    "/requirement/{requirement_db_id}",
+    (
+        "/project/{project_id}/requirement/"
+        "{requirement_db_id}"
+    ),
     response_model=list[
         PersistedTestCaseResponse
     ],
 )
 def list_requirement_test_cases(
+    project_id: int,
     requirement_db_id: int,
     db: Session = Depends(get_db),
 ):
 
-    requirement = get_requirement(
-        db,
-        requirement_db_id,
-    )
+    try:
 
-    if requirement is None:
+        require_requirement_in_project(
+            db,
+            project_id=project_id,
+            requirement_db_id=requirement_db_id
+        )
+
+    except ProjectIsolationError as exc:
+
         raise HTTPException(
             status_code=404,
             detail="Requirement not found",
-        )
+        ) from exc
+
 
     return get_requirement_test_cases(
         db,
@@ -149,27 +173,34 @@ def list_requirement_test_cases(
 
 # NEW: Scenario -> Test Cases
 @router.get(
-    "/scenario/{scenario_db_id}",
+    (
+        "/project/{project_id}/scenario/"
+        "{scenario_db_id}"
+    ),
     response_model=list[
         PersistedTestCaseResponse
     ],
 )
 def list_scenario_test_cases(
+    project_id: int,
     scenario_db_id: int,
     db: Session = Depends(get_db),
 ):
 
-    scenario = get_test_scenario(
-        db,
-        scenario_db_id,
-    )
+    try:
 
-    if scenario is None:
+        require_test_scenario_in_project(
+            db,
+            project_id=project_id,
+            test_scenario_db_id=scenario_db_id
+        )
+
+    except ProjectIsolationError as exc:
 
         raise HTTPException(
             status_code=404,
             detail="Test scenario not found",
-        )
+        ) from exc
 
 
     return get_scenario_test_cases(
@@ -178,27 +209,35 @@ def list_scenario_test_cases(
     )
 
 @router.post(
-    "/scenario/{scenario_db_id}/generate",
+    (
+        "/project/{project_id}/scenario/"
+        "{scenario_db_id}/generate"
+    ),
     response_model=list[
         PersistedTestCaseResponse
     ],
     status_code=201,
 )
 def generate_scenario_test_cases(
+    project_id: int,
     scenario_db_id: int,
     db: Session = Depends(get_db),
 ):
 
-    scenario = get_test_scenario(
-        db,
-        scenario_db_id,
-    )
+    try:
 
-    if scenario is None:
+        scenario = require_test_scenario_in_project(
+            db,
+            project_id=project_id,
+            test_scenario_db_id=scenario_db_id
+        )
+
+    except ProjectIsolationError as exc:
+
         raise HTTPException(
             status_code=404,
             detail="Test scenario not found",
-        )
+        ) from exc
 
 
     requirement = get_requirement(
@@ -276,26 +315,34 @@ def generate_scenario_test_cases(
         ) from exc
 
 @router.post(
-    "/requirement/{requirement_db_id}/regenerate",
+    (
+        "/project/{project_id}/requirement/"
+        "{requirement_db_id}/regenerate"
+    ),
     response_model=list[
         PersistedTestCaseResponse
     ],
 )
 def regenerate_test_cases(
+    project_id: int,
     requirement_db_id: int,
     db: Session = Depends(get_db),
 ):
 
-    requirement = get_requirement(
-        db,
-        requirement_db_id,
-    )
+    try:
 
-    if requirement is None:
+        requirement = require_requirement_in_project(
+            db,
+            project_id=project_id,
+            requirement_db_id=requirement_db_id
+        )
+
+    except ProjectIsolationError as exc:
+
         raise HTTPException(
             status_code=404,
             detail="Requirement not found",
-        )
+        ) from exc
 
     generated = (
         generate_test_cases_for_saved_requirement(
@@ -317,14 +364,33 @@ def regenerate_test_cases(
 
 
 @router.patch(
-    "/{test_case_db_id}/status",
+    (
+        "/project/{project_id}/"
+        "{test_case_db_id}/status"
+    ),
     response_model=PersistedTestCaseResponse,
 )
 def update_test_case_status_endpoint(
+    project_id: int,
     test_case_db_id: int,
     update: TestCaseStatusUpdate,
     db: Session = Depends(get_db),
 ):
+
+    try:
+
+        require_test_case_in_project(
+            db,
+            project_id=project_id,
+            test_case_db_id=test_case_db_id
+        )
+
+    except ProjectIsolationError as exc:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Test case not found",
+        ) from exc
 
     test_case = update_test_case_status(
         db,
@@ -341,31 +407,33 @@ def update_test_case_status_endpoint(
     return test_case
 
 @router.patch(
-    "/{test_case_db_id}/execution-type",
+    (
+        "/project/{project_id}/"
+        "{test_case_db_id}/execution-type"
+    ),
     response_model=PersistedTestCaseResponse,
 )
 def update_test_case_execution_type_endpoint(
+    project_id: int,
     test_case_db_id: int,
     update: TestCaseExecutionTypeUpdate,
     db: Session = Depends(get_db),
 ):
 
-    test_case = (
-        db.query(TestCaseDB)
-        .filter(
-            TestCaseDB.id ==
-            test_case_db_id
+    try:
+
+        test_case = require_test_case_in_project(
+            db,
+            project_id=project_id,
+            test_case_db_id=test_case_db_id
         )
-        .first()
-    )
 
-
-    if test_case is None:
+    except ProjectIsolationError as exc:
 
         raise HTTPException(
             status_code=404,
             detail="Test case not found",
-        )
+        ) from exc
 
 
     try:

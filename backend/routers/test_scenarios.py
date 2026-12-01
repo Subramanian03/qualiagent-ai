@@ -26,6 +26,11 @@ from backend.ai.errors import (
 from backend.services.scenario_generation_service import (
     generate_and_save_ai_scenarios,
 )
+from backend.services.project_isolation_service import (
+    ProjectIsolationError,
+    require_requirement_in_project,
+    require_test_scenario_in_project,
+)
 
 
 router = APIRouter(
@@ -35,33 +40,35 @@ router = APIRouter(
 
 
 @router.post(
-    "/requirement/{requirement_db_id}",
-    response_model=TestScenarioResponse,
-    status_code=201
-)
-
-@router.post(
-    "/requirement/{requirement_db_id}/generate",
+    (
+        "/project/{project_id}/requirement/"
+        "{requirement_db_id}/generate"
+    ),
     response_model=list[
         TestScenarioResponse
     ],
     status_code=201
 )
 def generate_requirement_scenarios(
+    project_id: int,
     requirement_db_id: int,
     db: Session = Depends(get_db)
 ):
 
-    requirement = get_requirement(
-        db,
-        requirement_db_id
-    )
+    try:
 
-    if requirement is None:
+        requirement = require_requirement_in_project(
+            db,
+            project_id=project_id,
+            requirement_db_id=requirement_db_id
+        )
+
+    except ProjectIsolationError as exc:
+
         raise HTTPException(
             status_code=404,
             detail="Requirement not found"
-        )
+        ) from exc
 
 
     existing_scenarios = (
@@ -129,23 +136,36 @@ def generate_requirement_scenarios(
                 "conflict occurred"
             )
         ) from exc
-
+    
+@router.post(
+    (
+        "/project/{project_id}/requirement/"
+        "{requirement_db_id}"
+    ),
+    response_model=TestScenarioResponse,
+    status_code=201
+)
 def create_requirement_test_scenario(
+    project_id: int,
     requirement_db_id: int,
     request: TestScenarioCreate,
     db: Session = Depends(get_db)
 ):
 
-    requirement = get_requirement(
+    try:
+
+     require_requirement_in_project(
         db,
-        requirement_db_id
+        project_id=project_id,
+        requirement_db_id=requirement_db_id
     )
 
-    if requirement is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Requirement not found"
-        )
+    except ProjectIsolationError as exc:
+
+     raise HTTPException(
+        status_code=404,
+        detail="Requirement not found"
+    ) from exc
 
 
     existing = get_scenario_by_business_id(
@@ -186,26 +206,34 @@ def create_requirement_test_scenario(
 
 
 @router.get(
-    "/requirement/{requirement_db_id}",
+    (
+        "/project/{project_id}/requirement/"
+        "{requirement_db_id}"
+    ),
     response_model=list[
         TestScenarioResponse
     ]
 )
 def list_requirement_test_scenarios(
+    project_id: int,
     requirement_db_id: int,
     db: Session = Depends(get_db)
 ):
 
-    requirement = get_requirement(
-        db,
-        requirement_db_id
-    )
+    try:
 
-    if requirement is None:
+        require_requirement_in_project(
+            db,
+            project_id=project_id,
+            requirement_db_id=requirement_db_id
+        )
+
+    except ProjectIsolationError as exc:
+
         raise HTTPException(
             status_code=404,
             detail="Requirement not found"
-        )
+        ) from exc
 
 
     return get_requirement_test_scenarios(
@@ -215,24 +243,29 @@ def list_requirement_test_scenarios(
 
 
 @router.get(
-    "/{scenario_db_id}",
+    "/project/{project_id}/{scenario_db_id}",
     response_model=TestScenarioResponse
 )
 def read_test_scenario(
+    project_id: int,
     scenario_db_id: int,
     db: Session = Depends(get_db)
 ):
 
-    scenario = get_test_scenario(
-        db,
-        scenario_db_id
-    )
+    try:
 
-    if scenario is None:
+        scenario = require_test_scenario_in_project(
+            db,
+            project_id=project_id,
+            test_scenario_db_id=scenario_db_id
+        )
+
+    except ProjectIsolationError as exc:
+
         raise HTTPException(
             status_code=404,
             detail="Test scenario not found"
-        )
+        ) from exc
 
 
     return scenario

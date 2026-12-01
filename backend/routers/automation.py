@@ -76,6 +76,11 @@ from backend.automation_engines import (
 from backend.automation_engines.errors import (
     AutomationEngineError,
 )
+from backend.services.project_isolation_service import (
+    ProjectIsolationError,
+    require_test_case_in_project,
+    require_automation_in_project,
+)
 
 
 router = APIRouter(
@@ -200,15 +205,35 @@ def resolve_automation_context(
     )
 
 @router.post(
-    "/test-case/{test_case_db_id}/generate-real",
+    (
+        "/project/{project_id}/test-case/"
+        "{test_case_db_id}/generate-real"
+    ),
     response_model=AutomationScriptResponse
 )
 def generate_real_test_case_automation(
+    project_id: int,
     test_case_db_id: int,
     submission:
         AutomationRuntimeInputSubmission,
     db: Session = Depends(get_db)
 ):
+
+    try:
+
+        require_test_case_in_project(
+    db,
+    project_id=project_id,
+    test_case_db_id=test_case_db_id
+)
+
+    except ProjectIsolationError as exc:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Test Case not found"
+        ) from exc
+
 
     (
         project,
@@ -339,13 +364,33 @@ def generate_real_test_case_automation(
         ) from exc
 
 @router.post(
-    "/test-case/{test_case_db_id}/inputs",
+    (
+        "/project/{project_id}/test-case/"
+        "{test_case_db_id}/inputs"
+    ),
     response_model=AutomationInputSchema
 )
 def analyse_test_case_automation_inputs(
+    project_id: int,
     test_case_db_id: int,
     db: Session = Depends(get_db)
 ):
+
+    try:
+
+        require_test_case_in_project(
+    db,
+    project_id=project_id,
+    test_case_db_id=test_case_db_id
+)
+
+    except ProjectIsolationError as exc:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Test Case not found"
+        ) from exc
+
 
     (
         project,
@@ -439,13 +484,32 @@ def analyse_test_case_automation_inputs(
         ) from exc
 
 @router.get(
-    "/test-case/{test_case_db_id}/ready",
+    (
+        "/project/{project_id}/test-case/"
+        "{test_case_db_id}/ready"
+    ),
     response_model=AutomationScriptResponse
 )
 def get_ready_test_case_automation(
+    project_id: int,
     test_case_db_id: int,
     db: Session = Depends(get_db)
 ):
+
+    try:
+
+        require_test_case_in_project(
+    db,
+    project_id=project_id,
+    test_case_db_id=test_case_db_id
+)
+
+    except ProjectIsolationError as exc:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Test Case not found"
+        ) from exc
 
     test_case = get_test_case(
         db,
@@ -484,13 +548,32 @@ def get_ready_test_case_automation(
 
 
 @router.get(
-    "/test-case/{test_case_db_id}/execution-inputs",
+    (
+        "/project/{project_id}/test-case/"
+        "{test_case_db_id}/execution-inputs"
+    ),
     response_model=AutomationInputSchema
 )
 def get_test_case_execution_inputs(
+    project_id: int,
     test_case_db_id: int,
     db: Session = Depends(get_db)
 ):
+
+    try:
+
+        require_test_case_in_project(
+    db,
+    project_id=project_id,
+    test_case_db_id=test_case_db_id
+)
+
+    except ProjectIsolationError as exc:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Test Case not found"
+        ) from exc
 
     test_case = get_test_case(
         db,
@@ -595,15 +678,34 @@ def get_test_case_execution_inputs(
             detail=str(exc)
         ) from exc
 @router.get(
-    "/test-case/{test_case_db_id}/history",
+    (
+        "/project/{project_id}/test-case/"
+        "{test_case_db_id}/history"
+    ),
     response_model=list[
         AutomationScriptResponse
     ]
 )
 def get_test_case_automation_history(
+    project_id: int,
     test_case_db_id: int,
     db: Session = Depends(get_db)
 ):
+
+    try:
+
+        require_test_case_in_project(
+    db,
+    project_id=project_id,
+    test_case_db_id=test_case_db_id
+)
+
+    except ProjectIsolationError as exc:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Test Case not found"
+        ) from exc
 
     test_case = get_test_case(
         db,
@@ -627,13 +729,32 @@ def get_test_case_automation_history(
     )
 
 @router.get(
-    "/test-case/{test_case_db_id}",
+    (
+        "/project/{project_id}/test-case/"
+        "{test_case_db_id}"
+    ),
     response_model=AutomationScriptResponse
 )
 def get_test_case_automation(
+    project_id: int,
     test_case_db_id: int,
     db: Session = Depends(get_db)
 ):
+
+    try:
+
+        require_test_case_in_project(
+    db,
+    project_id=project_id,
+    test_case_db_id=test_case_db_id
+)
+
+    except ProjectIsolationError as exc:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Test Case not found"
+        ) from exc
 
     test_case = get_test_case(
         db,
@@ -664,29 +785,28 @@ def get_test_case_automation(
 
 
 @router.post(
-    "/{automation_id}/edit",
+    "/project/{project_id}/{automation_id}/edit",
     response_model=AutomationScriptResponse,
     status_code=201
 )
 def create_human_edited_automation(
+    project_id: int,
     automation_id: int,
     request: AutomationHumanEditRequest,
     db: Session = Depends(get_db)
 ):
 
-    source_automation = (
-        db.query(
-            AutomationScriptDB
-        )
-        .filter(
-            AutomationScriptDB.id ==
-            automation_id
-        )
-        .first()
-    )
+    try:
 
+        source_automation = (
+            require_automation_in_project(
+                db,
+                project_id=project_id,
+                automation_id=automation_id
+            )
+        )
 
-    if source_automation is None:
+    except ProjectIsolationError as exc:
 
         raise HTTPException(
             status_code=404,
@@ -694,7 +814,7 @@ def create_human_edited_automation(
                 "Source automation "
                 "version not found"
             )
-        )
+        ) from exc
 
 
     (
@@ -785,29 +905,28 @@ def create_human_edited_automation(
         ) from exc
     
 @router.post(
-    "/{automation_id}/ai-update",
+    "/project/{project_id}/{automation_id}/ai-update",
     response_model=AutomationScriptResponse,
     status_code=201
 )
 def create_ai_updated_automation(
+    project_id: int,
     automation_id: int,
     request: AutomationAIUpdateRequest,
     db: Session = Depends(get_db)
 ):
 
-    source_automation = (
-        db.query(
-            AutomationScriptDB
-        )
-        .filter(
-            AutomationScriptDB.id ==
-            automation_id
-        )
-        .first()
-    )
+    try:
 
+        source_automation = (
+            require_automation_in_project(
+                db,
+                project_id=project_id,
+                automation_id=automation_id
+            )
+        )
 
-    if source_automation is None:
+    except ProjectIsolationError as exc:
 
         raise HTTPException(
             status_code=404,
@@ -815,7 +934,7 @@ def create_ai_updated_automation(
                 "Source automation "
                 "version not found"
             )
-        )
+        ) from exc
 
 
     try:
@@ -923,33 +1042,32 @@ def create_ai_updated_automation(
         ) from exc
     
 @router.patch(
-    "/{automation_id}/review",
+    "/project/{project_id}/{automation_id}/review",
     response_model=AutomationScriptResponse
 )
 def review_generated_automation(
+    project_id: int,
     automation_id: int,
     request: AutomationReviewRequest,
     db: Session = Depends(get_db)
 ):
 
-    automation = (
-        db.query(
-            AutomationScriptDB
-        )
-        .filter(
-            AutomationScriptDB.id ==
-            automation_id
-        )
-        .first()
-    )
+    try:
 
+        automation = (
+            require_automation_in_project(
+                db,
+                project_id=project_id,
+                automation_id=automation_id
+            )
+        )
 
-    if automation is None:
+    except ProjectIsolationError as exc:
 
         raise HTTPException(
             status_code=404,
             detail="Automation not found"
-        )
+        ) from exc
 
 
     (

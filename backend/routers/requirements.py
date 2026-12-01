@@ -22,6 +22,10 @@ from backend.services.requirement_service import (
     get_project_requirements,
     get_requirement_by_business_id,
 )
+from backend.services.project_isolation_service import (
+    ProjectIsolationError,
+    require_requirement_in_project,
+)
 from backend.ai.errors import (
     AIProviderError,
 )
@@ -136,23 +140,46 @@ def list_project_requirements(
     )
 
 @router.delete(
-    "/{requirement_db_id}",
+    (
+        "/project/{project_id}/"
+        "{requirement_db_id}"
+    ),
     status_code=204
 )
 def delete_requirement_endpoint(
+    project_id: int,
     requirement_db_id: int,
     db: Session = Depends(get_db)
 ):
+
+    try:
+
+        require_requirement_in_project(
+            db,
+            project_id=project_id,
+            requirement_db_id=requirement_db_id
+        )
+
+    except ProjectIsolationError as exc:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Requirement not found"
+        ) from exc
+
 
     requirement = delete_requirement(
         db,
         requirement_db_id
     )
 
+
     if requirement is None:
+
         raise HTTPException(
             status_code=404,
             detail="Requirement not found"
         )
+
 
     return None
