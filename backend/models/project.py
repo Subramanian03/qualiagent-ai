@@ -104,14 +104,14 @@ class ProjectCreate(BaseModel):
 
 
         if normalised not in {
-            "javascript",
-            "python",
-        }:
+    "javascript",
+    "java",
+}:
 
-            raise ValueError(
-                "automation_language must "
-                "be javascript or python"
-            )
+          raise ValueError(
+        "automation_language must "
+        "be javascript or java"
+    )
 
 
         return normalised
@@ -166,17 +166,17 @@ class ProjectCreate(BaseModel):
 
 
         if (
-            self.automation_engine ==
-            "selenium"
-            and
-            self.automation_language !=
-            "python"
-        ):
+    self.automation_engine ==
+    "selenium"
+    and
+    self.automation_language !=
+    "java"
+):
 
-            raise ValueError(
-                "Selenium currently requires "
-                "Python in QualiAgent"
-            )
+         raise ValueError(
+        "Selenium currently requires "
+        "Java in QualiAgent"
+    )
 
 
         return self

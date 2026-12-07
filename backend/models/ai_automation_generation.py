@@ -1,25 +1,26 @@
 from typing import Literal
 
-from pydantic import BaseModel
-from pydantic import ConfigDict
-from pydantic import Field
-from pydantic import field_validator
-from pydantic import model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 
 AutomationFramework = Literal[
     "playwright",
+    "selenium",
 ]
-
 
 AutomationLanguage = Literal[
     "javascript",
+    "java",
 ]
 
 
-class AIAutomationGeneration(
-    BaseModel
-):
+class AIAutomationGeneration(BaseModel):
 
     model_config = ConfigDict(
         extra="forbid"
@@ -44,7 +45,6 @@ class AIAutomationGeneration(
         max_length=50
     )
 
-
     @field_validator(
         "test_case_id",
         "code",
@@ -55,12 +55,10 @@ class AIAutomationGeneration(
         cls,
         value
     ):
-
         if isinstance(value, str):
             return value.strip()
 
         return value
-
 
     @field_validator(
         "framework",
@@ -72,16 +70,10 @@ class AIAutomationGeneration(
         cls,
         value
     ):
-
         if isinstance(value, str):
-            return (
-                value
-                .strip()
-                .lower()
-            )
+            return value.strip().lower()
 
         return value
-
 
     @field_validator(
         "used_inputs",
@@ -92,77 +84,70 @@ class AIAutomationGeneration(
         cls,
         value
     ):
-
         if value is None:
             return []
 
-        if not isinstance(
-            value,
-            list
-        ):
+        if not isinstance(value, list):
             return value
-
 
         cleaned = []
 
         for item in value:
 
-            if not isinstance(
-                item,
-                str
-            ):
-                cleaned.append(
-                    item
-                )
-
+            if not isinstance(item, str):
+                cleaned.append(item)
                 continue
 
+            key = item.strip().upper()
 
-            key = (
-                item
-                .strip()
-                .upper()
-            )
-
-
-            if (
-                key and
-                key not in cleaned
-            ):
-                cleaned.append(
-                    key
-                )
-
+            if key and key not in cleaned:
+                cleaned.append(key)
 
         return cleaned
 
-
-    @model_validator(
-        mode="after"
-    )
-    def validate_code_contract(
-        self
-    ):
+    @model_validator(mode="after")
+    def validate_code_contract(self):
 
         code = self.code
 
+        if self.framework == "playwright":
 
-        required_markers = [
-            "@playwright/test",
-            "test(",
-        ]
+            if self.language != "javascript":
+                raise ValueError(
+                    "Playwright requires JavaScript"
+                )
 
+            required_markers = [
+                "@playwright/test",
+                "test(",
+            ]
+
+        elif self.framework == "selenium":
+
+            if self.language != "java":
+                raise ValueError(
+                    "Selenium requires Java"
+                )
+
+            required_markers = [
+                "org.openqa.selenium",
+                "org.junit.jupiter.api",
+                "class ",
+            ]
+
+        else:
+            raise ValueError(
+                "Unsupported automation framework"
+            )
 
         for marker in required_markers:
 
             if marker not in code:
-
                 raise ValueError(
                     "Generated automation code "
                     "is missing required "
-                    f"Playwright marker: "
+                    f"{self.framework} marker: "
                     f"{marker}"
                 )
-
 
         return self

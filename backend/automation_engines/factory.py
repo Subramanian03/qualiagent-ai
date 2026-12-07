@@ -8,7 +8,7 @@ from backend.automation_engines.playwright_engine import (
 )
 
 from backend.automation_engines.selenium_engine import (
-    SeleniumPythonEngine,
+    SeleniumJavaEngine,
 )
 
 
@@ -58,14 +58,14 @@ def get_automation_engine(
 
 
     if (
-        engine_name == "selenium"
-        and
-        language == "python"
-    ):
+    engine_name == "selenium"
+    and
+    language == "java"
+):
 
-        return (
-            SeleniumPythonEngine()
-        )
+       return (
+        SeleniumJavaEngine()
+    )
 
 
     if engine_name not in {

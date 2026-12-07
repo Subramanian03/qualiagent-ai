@@ -4,16 +4,26 @@ from backend.automation_engines.base import (
 
 from backend.automation_engines.errors import (
     AutomationEngineNotSupportedError,
+    AutomationEngineConfigurationError,
+)
+from backend.services.selenium_java_source_validation_service import (
+    validate_selenium_java_source,
+)
+from backend.services.ai_selenium_java_generation_service import (
+    generate_selenium_java_with_ai,
+)
+from backend.services.ai_selenium_java_update_service import (
+    update_selenium_java_with_ai,
 )
 
 
-class SeleniumPythonEngine(
+class SeleniumJavaEngine(
     AutomationEngine
 ):
 
     engine_name = "selenium"
 
-    language = "python"
+    language = "java"
 
 
     def generate(
@@ -27,10 +37,32 @@ class SeleniumPythonEngine(
         runtime_inputs
     ):
 
-        raise AutomationEngineNotSupportedError(
-            "Selenium automation generation "
-            "is not implemented yet"
+      if (
+        str(project.automation_engine).lower()
+        != self.engine_name
+        or
+        str(project.automation_language).lower()
+        != self.language
+        ):
+          
+        raise AutomationEngineConfigurationError(
+            "Project must use Selenium + Java"
         )
+
+      generated = generate_selenium_java_with_ai(
+        project,
+        requirement,
+        scenario,
+        test_case,
+        input_schema,
+        runtime_inputs
+    )
+
+      self.validate_source(
+        generated.code
+    )
+
+      return generated 
 
 
     def update_with_ai(
@@ -42,23 +74,48 @@ class SeleniumPythonEngine(
         scenario,
         test_case,
         request
-    ):
+   ):
 
-        raise AutomationEngineNotSupportedError(
-            "Selenium AI automation update "
-            "is not implemented yet"
+     project_engine = str(
+        getattr(project, "automation_engine", "")
+    ).strip().lower()
+
+     project_language = str(
+        getattr(project, "automation_language", "")
+    ).strip().lower()
+
+     if (
+        project_engine != self.engine_name
+        or project_language != self.language
+    ):
+        raise AutomationEngineConfigurationError(
+            "Project must use Selenium + Java"
         )
+
+     generated = update_selenium_java_with_ai(
+        automation=automation,
+        project=project,
+        requirement=requirement,
+        scenario=scenario,
+        test_case=test_case,
+        request=request,
+    )
+
+     self.validate_source(
+        generated.code
+    )
+
+     return generated
 
 
     def validate_source(
-        self,
-        source_code: str
+       self,
+       source_code: str
     ) -> None:
 
-        raise AutomationEngineNotSupportedError(
-            "Selenium source validation "
-            "is not implemented yet"
-        )
+        validate_selenium_java_source(
+        source_code
+    )
 
     def execute(
         self,

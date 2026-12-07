@@ -1079,9 +1079,9 @@ setRunningCycleAutomationItemId(
             value,
 
           automation_language:
-            value === "selenium"
-              ? "python"
-              : "javascript",
+  value === "selenium"
+    ? "java"
+    : "javascript",
         };
       }
 
@@ -6014,12 +6014,12 @@ function closeCycleAutomationModal() {
     id="automation-language"
     type="text"
     value={
-      projectForm
-        .automation_language ===
-      "python"
-        ? "Python"
-        : "JavaScript"
-    }
+  projectForm
+    .automation_language ===
+  "java"
+    ? "Java"
+    : "JavaScript"
+}
     disabled
   />
 
