@@ -16,6 +16,7 @@ function ProjectWorkspacePage({
   onBack,
   onViewTestCases,
   onAddRequirement,
+  onOpenAutomationSettings,
   onAnalyseRequirement,
   onGenerateScenarios,
   onViewScenarios,
@@ -46,6 +47,16 @@ function ProjectWorkspacePage({
           <p>
             {project.description}
           </p>
+          <p className="project-automation-config">
+  <strong>Automation:</strong>{" "}
+  {project.automation_engine === "selenium"
+    ? "Selenium"
+    : "Playwright"}
+  {" / "}
+  {project.automation_language === "java"
+    ? "Java"
+    : "JavaScript"}
+</p>
 
           <div className="workspace-tags">
 
@@ -83,6 +94,14 @@ function ProjectWorkspacePage({
           >
             + Add Requirement
           </button>
+          <button
+  type="button"
+  className="secondary-button"
+  onClick={onOpenAutomationSettings}
+  disabled={!onOpenAutomationSettings}
+>
+  Automation Settings
+</button>
 
         </div>
 

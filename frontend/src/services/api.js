@@ -118,6 +118,44 @@ export async function createProject(project) {
   return response.json();
 }
 
+export async function updateProjectAutomationConfig(
+  projectId,
+  automationEngine,
+  automationLanguage
+) {
+  const response = await fetch(
+    `${API_BASE_URL}/api/projects/${projectId}/automation-config`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        automation_engine: automationEngine,
+        automation_language: automationLanguage,
+      }),
+    }
+  );
+
+  if (!response.ok) {
+    let message = "Failed to update Project automation configuration";
+
+    try {
+      const error = await response.json();
+
+      if (typeof error.detail === "string") {
+        message = error.detail;
+      }
+    } catch {
+      // Preserve the default error message.
+    }
+
+    throw new Error(message);
+  }
+
+  return response.json();
+}
+
 export async function createRequirement(
   projectId,
   requirement

@@ -8,10 +8,18 @@ from backend.models.project import (
     ProjectCreate,
     ProjectResponse,
 )
+from backend.models.project_automation_config import (
+    ProjectAutomationConfigUpdate,
+)
 from backend.services.project_service import (
     create_project,
     get_project,
     get_projects,
+    update_project_automation_config,
+)
+
+from backend.services.project_automation_switch_service import (
+    ProjectAutomationSwitchError,
 )
 from backend.models.cycle_readiness import (
     ProjectCycleReadiness,
@@ -72,6 +80,36 @@ def get_project_endpoint(
         raise HTTPException(
             status_code=404,
             detail="Project not found"
+        )
+
+    return project
+
+@router.patch(
+    "/{project_id}/automation-config",
+    response_model=ProjectResponse,
+)
+def update_project_automation_config_endpoint(
+    project_id: int,
+    request: ProjectAutomationConfigUpdate,
+    db: Session = Depends(get_db),
+):
+    try:
+        project = update_project_automation_config(
+            db,
+            project_id=project_id,
+            request=request,
+        )
+
+    except ProjectAutomationSwitchError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail=str(exc),
+        ) from exc
+
+    if project is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Project not found",
         )
 
     return project

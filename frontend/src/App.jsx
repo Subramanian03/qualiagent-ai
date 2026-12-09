@@ -33,6 +33,7 @@ import {
   analyseRequirement,
   createExecution,
   createProject,
+  updateProjectAutomationConfig,
   createRequirement, 
   getExecution,
   getExecutionScreenshot,
@@ -225,6 +226,26 @@ const [
   const [savingProject, setSavingProject] = useState(false);
 
   const [selectedProject, setSelectedProject] = useState(null);
+  
+  const [
+  showAutomationSettings,
+  setShowAutomationSettings
+] = useState(false);
+
+  const [
+  automationSettingsEngine,
+  setAutomationSettingsEngine
+] = useState("playwright");
+
+  const [
+  savingAutomationSettings,
+  setSavingAutomationSettings
+] = useState(false);
+
+  const [
+  automationSettingsError,
+  setAutomationSettingsError
+] = useState("");
 
   const [workspaceRequirements, setWorkspaceRequirements] = useState([]);
 
@@ -1092,6 +1113,69 @@ setRunningCycleAutomationItemId(
 };
     }
   );
+}
+
+  async function handleSaveAutomationSettings() {
+  if (!selectedProject || savingAutomationSettings) {
+    return;
+  }
+
+  const targetEngine = automationSettingsEngine;
+
+  const targetLanguage =
+    targetEngine === "selenium"
+      ? "java"
+      : "javascript";
+
+  if (
+    selectedProject.automation_engine === targetEngine &&
+    selectedProject.automation_language === targetLanguage
+  ) {
+    setShowAutomationSettings(false);
+    return;
+  }
+
+  const confirmed = window.confirm(
+    `Change automation engine for "${selectedProject.name}"?\n\n` +
+      `New configuration: ${targetEngine} / ${targetLanguage}\n\n` +
+      "Existing Automation versions and historical Test Cycle " +
+      "results will remain unchanged. Active incompatible " +
+      "Cycles or Executions may block this change."
+  );
+
+  if (!confirmed) {
+    return;
+  }
+
+  setSavingAutomationSettings(true);
+  setAutomationSettingsError("");
+
+  try {
+    const updatedProject =
+      await updateProjectAutomationConfig(
+        selectedProject.id,
+        targetEngine,
+        targetLanguage
+      );
+
+    setSelectedProject(updatedProject);
+
+    setProjects((current) =>
+      current.map((project) =>
+        project.id === updatedProject.id
+          ? updatedProject
+          : project
+      )
+    );
+
+    setShowAutomationSettings(false);
+  } catch (err) {
+  setAutomationSettingsError(
+    err.message || "Unable to update automation settings."
+  );
+} finally {
+  setSavingAutomationSettings(false);
+}
 }
 
   async function handleCreateProject(event) {
@@ -4625,6 +4709,13 @@ function closeCycleAutomationModal() {
             onGenerateScenarios={handleGenerateScenarios}
             onBack={() => setCurrentPage("projects")}
             onViewTestCases={openTestCasesPage}
+            onOpenAutomationSettings={() => {
+  setAutomationSettingsError("");
+  setAutomationSettingsEngine(
+    selectedProject.automation_engine
+  );
+  setShowAutomationSettings(true);
+}}
             onAddRequirement={() => {
               setRequirementForm({
                 requirement_id: "",
@@ -6085,6 +6176,96 @@ function closeCycleAutomationModal() {
             </div>
           </div>
         )}
+
+        {showAutomationSettings && selectedProject && (
+  <div className="modal-backdrop">
+    <div className="modal-card">
+      <div className="modal-header">
+        <div>
+          <h3>Automation Settings</h3>
+          <p className="modal-subtitle">
+            {selectedProject.name}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          className="modal-close"
+          onClick={() => setShowAutomationSettings(false)}
+          aria-label="Close automation settings"
+        >
+          &times;
+        </button>
+      </div>
+
+      <div className="form-field">
+        <label htmlFor="project-settings-engine">
+          Automation engine
+        </label>
+
+        <select
+          id="project-settings-engine"
+          value={automationSettingsEngine}
+          onChange={(event) =>
+            setAutomationSettingsEngine(event.target.value)
+          }
+        >
+          <option value="playwright">
+            Playwright / JavaScript
+          </option>
+          <option value="selenium">
+            Selenium / Java
+          </option>
+        </select>
+      </div>
+
+      <p className="modal-subtitle">
+        Existing Automation versions, Test Cycle results,
+        and execution history will remain unchanged.
+        Switching may be blocked when active Cycles or
+        Executions use an incompatible engine.
+      </p>
+
+      {automationSettingsEngine === "selenium" && (
+        <p className="modal-subtitle">
+          Selenium Java generation and maintenance are
+          available. Automated execution is not yet enabled.
+        </p>
+      )}
+
+      {automationSettingsError && (
+  <div className="error-message" role="alert">
+    {automationSettingsError}
+  </div>
+)}
+
+      <div className="modal-actions">
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={() => setShowAutomationSettings(false)}
+        >
+          Cancel
+        </button>
+
+        <button
+  type="button"
+  className="primary-button"
+  onClick={handleSaveAutomationSettings}
+  disabled={
+    savingAutomationSettings ||
+    automationSettingsEngine ===
+      selectedProject.automation_engine
+  }
+>
+  {savingAutomationSettings
+    ? "Saving..."
+    : "Save Changes"}
+</button>
+      </div>
+    </div>
+  </div>
+)}
 
         {showRequirementForm && selectedProject && (
           <div className="modal-backdrop">
