@@ -403,22 +403,29 @@ def analyse_test_case_automation_inputs(
     )
 
     automation_engine = str(
-        project.automation_engine or ""
-    ).strip().lower()
+      project.automation_engine or ""
+).strip().lower()
 
+    automation_language = str(
+    project.automation_language or ""
+).strip().lower()
 
-    if automation_engine != "playwright":
+    supported_combinations = {
+    ("playwright", "javascript"),
+    ("selenium", "java"),
+}
 
-        raise HTTPException(
-            status_code=409,
-            detail=(
-                "Automation preparation for "
-                f"'{automation_engine}' projects "
-                "is not available yet. "
-                "This QualiAgent build currently "
-                "supports Playwright only."
-            )
-        )
+    if (
+    automation_engine,
+    automation_language,
+) not in supported_combinations:
+      raise HTTPException(
+        status_code=409,
+        detail=(
+            "Unsupported Project automation "
+            "engine-language combination"
+        ),
+    )
 
 
     review_status = str(

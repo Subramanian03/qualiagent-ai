@@ -617,5 +617,139 @@ public class QualiAgentTest {
         self.assertEqual(persisted.status, "ready")
         self.assertEqual(persisted.version, 1)
 
+    def test_unapproved_test_case_blocks_automation_approval(self):
+        test_case = self.create_test_case()
+
+        test_case.review_status = "draft"
+        self.db.commit()
+
+        automation = AutomationScriptDB(
+            test_case_db_id=test_case.id,
+            framework="selenium",
+            engine="selenium",
+            language="java",
+            code="""
+import org.openqa.selenium.WebDriver;
+import org.junit.jupiter.api.Test;
+
+public class QualiAgentTest {
+    @Test
+    void sample() {
+        String url = System.getenv("BASE_URL");
+    }
+}
+""",
+            status="draft",
+            version=1,
+            input_schema={
+                "test_case_id": "TC-TEST-001",
+                "inputs": [],
+            },
+            source="ai_generated",
+        )
+
+        self.db.add(automation)
+        self.db.commit()
+
+        with self.assertRaises(AutomationReviewError):
+            review_automation(
+                db=self.db,
+                automation=automation,
+                requested_status="ready",
+            )
+
+        self.db.expire_all()
+
+        persisted = self.db.get(
+            AutomationScriptDB,
+            automation.id,
+        )
+
+        self.assertEqual(persisted.status, "draft")
+        self.assertIsNone(persisted.reviewed_at)
+
+    def test_missing_code_blocks_approval(self):
+        test_case = self.create_test_case()
+
+        automation = AutomationScriptDB(
+            test_case_db_id=test_case.id,
+            framework="selenium",
+            engine="selenium",
+            language="java",
+            code="",
+            status="draft",
+            version=1,
+            input_schema={
+                "test_case_id": "TC-TEST-001",
+                "inputs": [],
+            },
+            source="ai_generated",
+        )
+
+        self.db.add(automation)
+        self.db.commit()
+
+        with self.assertRaises(AutomationReviewError):
+            review_automation(
+                db=self.db,
+                automation=automation,
+                requested_status="ready",
+            )
+
+        self.db.expire_all()
+
+        persisted = self.db.get(
+            AutomationScriptDB,
+            automation.id,
+        )
+
+        self.assertEqual(persisted.status, "draft")
+        self.assertIsNone(persisted.reviewed_at)
+
+    def test_missing_input_schema_blocks_approval(self):
+        test_case = self.create_test_case()
+
+        automation = AutomationScriptDB(
+            test_case_db_id=test_case.id,
+            framework="selenium",
+            engine="selenium",
+            language="java",
+            code="""
+import org.openqa.selenium.WebDriver;
+import org.junit.jupiter.api.Test;
+
+public class QualiAgentTest {
+    @Test
+    void sample() {
+        String url = System.getenv("BASE_URL");
+    }
+}
+""",
+            status="draft",
+            version=1,
+            input_schema=None,
+            source="ai_generated",
+        )
+
+        self.db.add(automation)
+        self.db.commit()
+
+        with self.assertRaises(AutomationReviewError):
+            review_automation(
+                db=self.db,
+                automation=automation,
+                requested_status="ready",
+            )
+
+        self.db.expire_all()
+
+        persisted = self.db.get(
+            AutomationScriptDB,
+            automation.id,
+        )
+
+        self.assertEqual(persisted.status, "draft")
+        self.assertIsNone(persisted.reviewed_at)
+
 if __name__ == "__main__":
     unittest.main()
