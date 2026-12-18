@@ -806,33 +806,30 @@ def analyse_automation_inputs_with_ai(
 
     for item in validated.inputs:
 
-      is_sensitive_key = any(
-        part in item.key
-        for part in sensitive_key_parts
-    )
-
-    if (
-        is_sensitive_key and
-        not item.secret
-    ):
-
-        raise AIProviderResponseError(
-            "Sensitive automation input "
-            f"'{item.key}' must be marked "
-            "as secret"
+        is_sensitive_key = any(
+            part in item.key
+            for part in sensitive_key_parts
         )
 
+        if (
+            is_sensitive_key and
+            not item.secret
+        ):
+            raise AIProviderResponseError(
+                "Sensitive automation input "
+                f"'{item.key}' must be marked "
+                "as secret"
+            )
 
-    if (
-        item.secret and
-        item.scope != "execution"
-    ):
-
-        raise AIProviderResponseError(
-            "Secret automation input "
-            f"'{item.key}' must use "
-            "execution scope"
-        )
+        if (
+            item.secret and
+            item.scope != "execution"
+        ):
+            raise AIProviderResponseError(
+                "Secret automation input "
+                f"'{item.key}' must use "
+                "execution scope"
+            )
 
     validated = (
     normalise_login_identifier(
